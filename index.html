@@ -161,7 +161,7 @@ const $=s=>document.querySelector(s);
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=v=>'$'+(Math.round(v*100)/100).toLocaleString('en-US',{minimumFractionDigits:v%1?2:0,maximumFractionDigits:2});
 const DEFAULT_URL='https://drozdyuk1985.github.io/som-sportsbook/';
-const BETS=3,LIVE_R=2,LIVE_EDGE=.04,SECS=45;
+const BETS=3,LIVE_R=2,LIVE_EDGE=.04,SECS=60;
 const PLATS=[
   {name:'BigBook',edge:.12,fee:0,bonus:5,note:'Sportsbook: pays less, $5 sign-up bonus'},
   {name:'PredictX',edge:.04,fee:0,bonus:0,note:'Prediction market: pays more, no bonus'}];
