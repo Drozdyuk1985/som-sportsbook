@@ -164,7 +164,7 @@ const money=v=>'$'+(Math.round(v*100)/100).toLocaleString('en-US',{minimumFracti
 const DEFAULT_URL='https://drozdyuk1985.github.io/som-sportsbook/';
 const BETS=3,LIVE_R=2,LIVE_EDGE=.04,SECS=60;
 const PLATS=[
-  {name:'BigBook',edge:.12,fee:0,bonus:5,lossX:0},
+  {name:'BigBook',edge:.18,fee:0,bonus:5,lossX:0},
   {name:'PredictX',edge:0,fee:0,bonus:0,lossX:.15}];
 const GAMES=[
   {lg:'NFL',sides:[['New York Giants',.30],['New England Patriots',.70]],full:[[10,34],[10,34]],half:[17,3],rest:[[0,17],[0,24]],live:[.72,.28],hl:'Halftime: Giants lead 17–3'},
@@ -195,7 +195,7 @@ const save=()=>{store('som-quick-player2',P);store('som-quick-host',H)};
 const isHost=()=>location.hash==='#host';
 
 /* ---------- player ---------- */
-const pendingBonus=pl=>pl===0&&!P.bonusUsed?PLATS[0].bonus:0;
+const pendingBonus=pl=>pl==null?0:PLATS[pl].bonus;
 const maxStake=()=>{const pl=P.d.pl;return pl==null?Math.max(0,Math.floor(P.bank)):Math.max(0,Math.floor((P.bank+pendingBonus(pl)-PLATS[pl].fee)/(1+PLATS[pl].lossX)))};
 const betOdds=()=>{const d=P.d,lv=isLive(P.n+1);if(d.pl==null||!d.sp.length)return null;
   if(d.parlay){if(d.sp.length<2)return null;return{o:Math.round(odds(d.pl,d.sp[0],lv)*odds(d.pl,d.sp[1],lv)*100)/100,p:prob(d.sp[0],lv)*prob(d.sp[1],lv)}}
@@ -211,7 +211,7 @@ function summary(){
   if(!b)return '<p class="note">Pick a platform and '+(P.d.parlay?'two teams from different games':'a team')+'.</p>';
   return '<div class="slip"><div class="l"><span>Odds</span><span>×'+b.o.toFixed(2)+'</span></div>'+
     (PLATS[P.d.pl].fee?'<div class="l"><span>Trade fee</span><span>'+money(PLATS[P.d.pl].fee)+'</span></div>':'')+
-    (pendingBonus(P.d.pl)?'<div class="l"><span>Sign-up bonus</span><span>+'+money(pendingBonus(P.d.pl))+'</span></div>':'')+
+    (pendingBonus(P.d.pl)?'<div class="l"><span>BigBook bonus</span><span>+'+money(pendingBonus(P.d.pl))+'</span></div>':'')+
     '<div class="l"><span>If you win, you get</span><span style="color:var(--win)">'+money(st*b.o)+'</span></div>'+
     '<div class="l"><span>If you lose, you lose</span><span style="color:var(--loss)">'+money(st*(1+PLATS[P.d.pl].lossX))+'</span></div>'+
     '<div class="l"><span>Chance it wins</span><span>'+Math.round(b.p*100)+'%</span></div></div>';
@@ -239,7 +239,7 @@ function renderPlayer(){
     return}
   const n=P.n+1,lv=isLive(n),d=P.d,ms=maxStake();if(d.stake>ms)d.stake=ms;if(d.stake<1&&ms>=1)d.stake=Math.min(10,ms);
   const plats=PLATS.map((p,i)=>'<button class="pchip'+(d.pl===i?' sel':'')+'" data-a="pl" data-i="'+i+'"><b>'+p.name+'</b><span class="pt">'+
-    (i===0?(P.bonusUsed?'Your free $5 is used':'Get +$5 for using it'):'Larger payout and larger loss')+'</span></button>').join('');
+    (i===0?'+$5 bonus on every bet':'Better odds: larger payout / larger loss')+'</span></button>').join('');
   const games=GAMES.map((g,gi)=>'<div class="game"><div class="lg">'+(lv?'<span class="live">LIVE</span>':'')+g.lg+' · '+vs(gi)+'</div>'+(lv?'<p class="hl">'+g.hl+'</p>':'')+'<div class="sides">'+
     g.sides.map((s,si)=>{const k=gi*4+si,p=prob(k,lv);return '<button class="side'+(d.sp.includes(k)?' sel':'')+'" data-a="sp" data-i="'+k+'"><b>'+short(s[0])+'</b><span class="od">'+(d.pl==null?Math.round(p*100)+'%':'×'+odds(d.pl,k,lv).toFixed(2))+'</span>'+(d.pl==null?'':'<small>'+Math.round(p*100)+'% chance</small>')+'</button>'}).join('')+'</div></div>').join('');
   const amount='<div class="amt"><button class="pm" data-a="dn" aria-label="$1 less">−</button><output id="amtv" class="val num">'+money(d.stake)+'</output><button class="pm" data-a="up" aria-label="$1 more">+</button></div>'+
@@ -280,7 +280,7 @@ function simulate(n){
   const finals=[];let house=0,wag=0;const pick=()=>ALLK[Math.floor(Math.random()*ALLK.length)];
   for(let k=0;k<n;k++){let bank=100,bonus=false;
     for(let r=1;r<=BETS&&bank>=1;r++){const pl=Math.random()<.55?0:1,lv=isLive(r);
-      if(pl===0&&!bonus){bank+=PLATS[0].bonus;bonus=true;house-=PLATS[0].bonus}
+      if(PLATS[pl].bonus){bank+=PLATS[pl].bonus;house-=PLATS[pl].bonus}
       const fee=PLATS[pl].fee,st=Math.max(1,Math.min(Math.floor(bank-fee),Math.round(bank*(.2+Math.random()*.4))));if(st<1)break;
       let sp=[pick()];if(r===BETS&&Math.random()<.5){let s2;do{s2=pick()}while(G(s2)===G(sp[0]));sp.push(s2)}
       const o=sp.reduce((a,k)=>a*odds(pl,k,lv),1),win=sp.every(k=>Math.random()<prob(k,lv)),ret=win?st*o:0,ex=win?0:Math.min(bank-st-fee,st*PLATS[pl].lossX);
