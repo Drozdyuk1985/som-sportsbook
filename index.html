@@ -228,16 +228,10 @@ const lastBanner=()=>{const h=P.last;if(!h)return '';
   return '<div class="banner '+(h.win?'w':'x')+'"><b>'+(h.win?'Bet '+h.n+' won +'+money(h.ret-h.stake):'Bet '+h.n+' lost −'+money(h.lost||h.stake))+'</b><span>'+h.lines.map(esc).join(' · ')+'</span></div>'};
 function renderPlayer(){
   const m=$('#main');
-  if(P.bank<1&&P.n<BETS&&!P.stopped){
-    m.innerHTML=lastBanner()+'<div class="res x"><h1 class="big">Busted</h1><p style="font-size:20px;margin:6px 0">You’re out of money after bet '+P.n+'.</p>'+
-    '<p class="note">This is the moment real sportsbooks send a “deposit match” offer.</p></div>'+
-    '<button class="go" data-a="reload">Deposit another $100 and keep betting</button>'+
-    '<button class="go alt" style="margin-top:10px" data-a="stop">Stop here</button>';
-    return}
   if(P.n>=BETS||P.stopped||P.bank<1){
     const pr=P.bank-P.dep,up=pr>0,luck=P.bank-P.dep+P.houseEV;
     m.innerHTML=lastBanner()+'<div class="res '+(up?'w':'x')+'"><p style="margin:0">Your profit</p><h1 class="big num">'+(pr>=0?'+':'−')+money(Math.abs(pr))+'</h1>'+
-    '<p style="font-size:22px;margin:8px 0"><b>'+(up?'You made money. Stand up!':'The house came out ahead.')+'</b></p>'+
+    '<p style="font-size:22px;margin:8px 0"><b>'+(P.bank<1?'Busted: you lost it all'+(P.n<BETS?' after bet '+P.n:'')+'.':up?'You made money. Stand up!':'The house came out ahead.')+'</b></p>'+
     '<p class="note">Final bankroll '+money(P.bank)+(P.dep>100?' after depositing '+money(P.dep):' from $100')+' · watch the big screen</p></div>'+
     '<div class="slip"><div class="l"><span>Total you bet</span><span>'+money(P.wagered)+'</span></div><div class="l"><span>House’s built-in cut of your bets</span><span>'+money(P.houseEV)+'</span></div>'+
     '<div class="l"><span>Your luck on top of that</span><span>'+(luck>=0?'+':'−')+money(Math.abs(luck))+'</span></div></div>'+
@@ -269,9 +263,7 @@ function updAmt(){const v=$('#amtv'),r=$('#stake'),su=$('#sum'),b=document.query
   if(v)v.textContent=money(P.d.stake);if(r)r.value=P.d.stake;if(su)su.innerHTML=summary();if(b)b.disabled=!(betOdds()&&P.d.stake>=1&&P.d.stake<=maxStake())}
 function playerClick(e){
   const t=e.target.closest('[data-a]');if(!t)return;const a=t.dataset.a,d=P.d;
-  if(a==='reload'){P.bank+=100;P.dep+=100;P.last=null;P.d.stake=25}
-  else if(a==='stop'){P.stopped=true}
-  else if(a==='pl'){d.pl=+t.dataset.i}
+  if(a==='pl'){d.pl=+t.dataset.i}
   else if(a==='sp'){const k=+t.dataset.i;
     if(d.parlay){d.sp=d.sp.includes(k)?d.sp.filter(x=>x!==k):[...d.sp.filter(x=>G(x)!==G(k)),k].slice(-2)}else d.sp=[k]}
   else if(a==='up'||a==='dn'){d.stake=Math.min(maxStake(),Math.max(1,d.stake+(a==='up'?1:-1)));updAmt();save();return}
