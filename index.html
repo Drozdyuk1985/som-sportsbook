@@ -81,6 +81,8 @@ main{max-width:560px;margin:0 auto;padding:18px 16px 40px}
 .pm:active{border-color:var(--acc);color:var(--acc)}
 #stake{width:100%;height:44px;accent-color:var(--acc);cursor:pointer}
 .rlab{display:flex;justify-content:space-between;color:var(--mut);font-size:14px;margin:-2px 0 10px}
+.pchip .pro,.pchip .con{display:block;font-size:15px;font-weight:600;line-height:1.3;margin-top:4px}
+.pchip .pro{color:var(--win)}.pchip .con{color:var(--loss)}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
 .chip{font:600 16px Barlow,sans-serif;min-height:44px;padding:0 16px;border-radius:22px;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
 .chip.sel{border-color:var(--acc);color:var(--acc)}
@@ -236,7 +238,11 @@ function renderPlayer(){
     '</tbody></table></div><p class="note">Every platform pays a little less than the true odds deserve, and live bets pay less still. That gap is the sportsbook’s revenue.</p>';
     return}
   const n=P.n+1,lv=isLive(n),d=P.d,ms=maxStake();if(d.stake>ms)d.stake=ms;if(d.stake<1&&ms>=1)d.stake=Math.min(10,ms);
-  const plats=PLATS.map((p,i)=>'<button class="pchip'+(d.pl===i?' sel':'')+'" data-a="pl" data-i="'+i+'"><b>'+p.name+'</b><small>'+p.note+(i===0&&P.bonusUsed?' (used)':'')+'</small></button>').join('');
+  const exK=d.sp.length?d.sp[0]:ALLK.find(k=>pname(k)==='New York Knicks'),exT=pname(exK)==='Draw'?'a draw':short(pname(exK));
+  const plats=PLATS.map((p,i)=>{const pay='$10 on '+exT+' → you get '+money(10*odds(i,exK,lv));
+    const pts=i===0?[[!P.bonusUsed,P.bonusUsed?'Free $5 already used':'Free $5 on your first bet'],[false,'Pays less: '+pay]]:[[true,'Pays more: '+pay],[false,'No free money']];
+    return '<button class="pchip'+(d.pl===i?' sel':'')+'" data-a="pl" data-i="'+i+'"><b>'+p.name+'</b><small>'+(i===0?'Sportsbook':'Prediction market')+'</small>'+
+      pts.map(([g,t])=>'<span class="'+(g?'pro':'con')+'">'+(g?'+ ':'− ')+t+'</span>').join('')+'</button>'}).join('');
   const games=GAMES.map((g,gi)=>'<div class="game"><div class="lg">'+(lv?'<span class="live">LIVE</span>':'')+g.lg+' · '+vs(gi)+'</div>'+(lv?'<p class="hl">'+g.hl+'</p>':'')+'<div class="sides">'+
     g.sides.map((s,si)=>{const k=gi*4+si,p=prob(k,lv);return '<button class="side'+(d.sp.includes(k)?' sel':'')+'" data-a="sp" data-i="'+k+'"><b>'+short(s[0])+'</b><span class="od">'+(d.pl==null?Math.round(p*100)+'%':'×'+odds(d.pl,k,lv).toFixed(2))+'</span>'+(d.pl==null?'':'<small>'+Math.round(p*100)+'% chance</small>')+'</button>'}).join('')+'</div></div>').join('');
   const amount='<div class="amt"><button class="pm" data-a="dn" aria-label="$1 less">−</button><output id="amtv" class="val num">'+money(d.stake)+'</output><button class="pm" data-a="up" aria-label="$1 more">+</button></div>'+
@@ -245,7 +251,7 @@ function renderPlayer(){
   m.innerHTML=lastBanner()+
   '<h2 class="bethead">Bet '+n+' of '+BETS+(lv?': live at halftime':n===BETS?': last bet':'')+'</h2>'+
   (lv?'<div class="livebar">The games are at halftime. Odds have moved with the score, and live bets carry a bigger house cut.</div>':'')+
-  '<div class="step"><h3>Platform</h3><div class="pchips">'+plats+'</div></div>'+
+  '<div class="step"><h3>Platform: free money now, or bigger winnings?</h3><div class="pchips">'+plats+'</div></div>'+
   '<div class="step"><h3>'+(d.parlay?'Two teams (parlay)':'Team')+'</h3>'+
   (n===BETS?'<label class="toggle"><input type="checkbox" id="parlay"'+(d.parlay?' checked':'')+'> Parlay: two teams, both must win, odds multiply</label>':'')+games+'</div>'+
   '<div class="step"><h3>Amount</h3>'+amount+'<div id="sum">'+summary()+'</div></div>'+
