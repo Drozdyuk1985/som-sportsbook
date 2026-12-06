@@ -240,7 +240,8 @@ function renderPlayer(){
     '<div class="l"><span>Your luck on top of that</span><span>'+(luck>=0?'+':'−')+money(Math.abs(luck))+'</span></div></div>'+
     '<div class="scroll"><table><thead><tr><th>Bet</th><th>Pick</th><th class="r">Stake</th><th class="r">Back</th></tr></thead><tbody>'+
     P.hist.map(h=>'<tr><td>'+h.n+(isLive(h.n)?' live':'')+'</td><td>'+PLATS[h.pl].name+': '+h.sp.map(k=>short(pname(k))).join(' + ')+'</td><td class="r">'+money(h.stake)+'</td><td class="r" style="color:var('+(h.win?'--win':'--loss')+')">'+money(h.ret)+'</td></tr>').join('')+
-    '</tbody></table></div><p class="note">Every platform pays a little less than the true odds deserve, and live bets pay less still. That gap is the sportsbook’s revenue.</p>';
+    '</tbody></table></div><p class="note">Every platform pays a little less than the true odds deserve, and live bets pay less still. That gap is the sportsbook’s revenue.</p>'+
+    '<button class="go alt" style="margin-top:16px" data-a="again">Play again with $100</button>';
     return}
   const n=P.n+1,lv=isLive(n),d=P.d,ms=maxStake();if(d.stake>ms)d.stake=ms;if(d.stake<1&&ms>=1)d.stake=Math.min(10,ms);
   const plats=PLATS.map((p,i)=>'<button class="pchip'+(d.pl===i?' sel':'')+'" data-a="pl" data-i="'+i+'"><b>'+p.name+'</b><span class="pt">'+
@@ -264,7 +265,8 @@ function updAmt(){const v=$('#amtv'),r=$('#stake'),su=$('#sum'),b=document.query
   if(v)v.textContent=money(P.d.stake);if(r)r.value=P.d.stake;if(su)su.innerHTML=summary();if(b)b.disabled=!(betOdds()&&P.d.stake>=1&&P.d.stake<=maxStake())}
 function playerClick(e){
   const t=e.target.closest('[data-a]');if(!t)return;const a=t.dataset.a,d=P.d;
-  if(a==='reload'){P.bank+=100;P.dep+=100;P.last=null;P.d.stake=25}
+  if(a==='again'){P=freshP();save();render();window.scrollTo(0,0);return}
+  else if(a==='reload'){P.bank+=100;P.dep+=100;P.last=null;P.d.stake=25}
   else if(a==='stop'){P.stopped=true}
   else if(a==='pl'){d.pl=+t.dataset.i}
   else if(a==='sp'){const k=+t.dataset.i;
