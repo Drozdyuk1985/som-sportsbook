@@ -258,9 +258,10 @@ function renderPlayer(){
   '<h2 class="bethead">Bet '+n+' of '+BETS+(lv?': live at halftime':n===BETS?': last bet':'')+'</h2>'+
   (lv?'<div class="livebar">The games are at halftime. Odds have moved with the score, and live bets carry a bigger house cut.</div>':'')+
   '<div class="step"><h3>1. Pick a platform</h3><div class="pchips">'+plats+'</div></div>'+
-  '<div class="step"><h3>2. Bet on 1 game: tap the team you think will win'+(d.pl==null?'<small style="display:block;font-weight:500;margin-top:2px">Pick a platform first to see the odds</small>':'')+'</h3>'+
+  '<div class="step"><h3>2. How much?</h3>'+amount+'</div>'+
+  '<div class="step"><h3>3. Bet on 1 game: tap the team you think will win'+(d.pl==null?'<small style="display:block;font-weight:500;margin-top:2px">Pick a platform first to see what you can win</small>':'')+'</h3>'+
   games+'</div>'+
-  '<div class="step"><h3>3. How much?</h3>'+amount+'<div id="sum">'+summary()+'</div></div>'+
+  '<div id="sum">'+summary()+'</div>'+
   '<button class="go stick" data-a="bet"'+(ok?'':' disabled')+'>Place bet '+n+'</button>';
 }
 function updAmt(){const v=$('#amtv'),r=$('#stake'),su=$('#sum'),b=document.querySelector('[data-a=bet]');
