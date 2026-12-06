@@ -337,6 +337,7 @@ const timerLoop=setInterval(()=>{if(isHost())tick()},250);
 
 /* ---------- shell ---------- */
 function render(){
+  if(location.hash==='#reset'){P=freshP();H=freshH();save();location.hash='play';return}
   document.body.classList.toggle('host',isHost());
   $('#hostlink').textContent=isHost()?'Back to player view':'Presenter screen';$('#hostlink').href=isHost()?'#play':'#host';
   bankbox();isHost()?renderHost():renderPlayer();
