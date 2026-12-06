@@ -167,10 +167,10 @@ const $=s=>document.querySelector(s);
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=v=>'$'+(Math.round(v*100)/100).toLocaleString('en-US',{minimumFractionDigits:v%1?2:0,maximumFractionDigits:2});
 const DEFAULT_URL='https://drozdyuk1985.github.io/som-sportsbook/';
-const BETS=3,LIVE_R=2,LIVE_EDGE=.04,SECS=60;
+const BETS=3,LIVE_R=2,LIVE_EDGE=.05,SECS=60;
 const PLATS=[
-  {name:'BigBook',edge:.18,fee:0,bonus:5,lossX:0},
-  {name:'PredictX',edge:0,fee:0,bonus:0,lossX:.15}];
+  {name:'BigBook',edge:.30,fee:0,bonus:5,lossX:0},
+  {name:'PredictX',edge:0,fee:0,bonus:0,lossX:.20}];
 const GAMES=[
   {lg:'NFL',sides:[['New York Giants',.30],['New England Patriots',.70]],full:[[10,34],[10,34]],half:[17,3],rest:[[0,17],[0,24]],live:[.72,.28],per:'Halftime',ls:[['Giants','17'],['Patriots','3']],lead:0},
   {lg:'Soccer (World Cup)',sides:[['Brazil',.45],['Draw',.25],['Argentina',.30]],full:[[0,3],[0,3]],half:[0,0],rest:[[0,3],[0,2]],live:[.36,.38,.26],per:'Halftime',ls:[['Brazil','0'],['Argentina','0']],lead:-1},
@@ -184,8 +184,9 @@ const short=n=>n==='Draw'?'Draw':n.split(' ').pop();
 const teams=gi=>GAMES[gi].sides.filter(s=>s[0]!=='Draw').map(s=>short(s[0]));
 const vs=gi=>teams(gi).join(' vs ');
 const ALLK=GAMES.flatMap((g,gi)=>g.sides.map((_,si)=>gi*4+si));
-const odds=(pl,k,lv)=>Math.max(1.01,Math.round(100/prob(k,lv)*(1-PLATS[pl].edge-(lv?LIVE_EDGE:0)))/100);
+const odds=(pl,k,lv)=>Math.max(1.01,Math.round((1+(1/prob(k,lv)-1)*(1-PLATS[pl].edge-(lv?LIVE_EDGE:0)))*100)/100);
 const ri=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const am=o=>o>=2?'+'+Math.round((o-1)*100):'−'+Math.round(100/(o-1));
 const draw=ps=>{let u=Math.random(),i=0;while(i<ps.length-1&&u>=ps[i]){u-=ps[i];i++}return i};
 const outOf=(gi,a,b)=>{const n=GAMES[gi].sides.length;return a>b?0:a<b?n-1:n===3?1:-1};
 function score(gi,o,lv){const g=GAMES[gi],base=lv?g.half:[0,0],add=lv?g.rest:g.full;
@@ -214,12 +215,12 @@ function summary(){
   const b=betOdds(),st=Math.min(P.d.stake,maxStake());
   if(P.d.pl!=null&&maxStake()<1)return '<p class="note">Not enough left to cover the '+PLATS[P.d.pl].name+' fee. Pick another platform.</p>';
   if(!b)return '<p class="note">Pick a platform and '+(P.d.parlay?'two teams from different games':'a team')+'.</p>';
-  return '<div class="slip"><div class="l"><span>Odds</span><span>×'+b.o.toFixed(2)+'</span></div>'+
+  return '<div class="slip"><div class="l"><span>Odds</span><span>'+am(b.o)+'</span></div>'+
     (PLATS[P.d.pl].fee?'<div class="l"><span>Trade fee</span><span>'+money(PLATS[P.d.pl].fee)+'</span></div>':'')+
     (pendingBonus(P.d.pl)?'<div class="l"><span>BigBook bonus</span><span>+'+money(pendingBonus(P.d.pl))+'</span></div>':'')+
     '<div class="l"><span>If you win, you get</span><span style="color:var(--win)">'+money(st*b.o)+'</span></div>'+
     '<div class="l"><span>If you lose, you lose</span><span style="color:var(--loss)">'+money(st*(1+PLATS[P.d.pl].lossX))+'</span></div>'+
-    '<div class="l"><span>Chance it wins</span><span>'+Math.round(b.p*100)+'%</span></div></div>';
+    '</div>';
 }
 const lastBanner=()=>{const h=P.last;if(!h)return '';
   return '<div class="banner '+(h.win?'w':'x')+'"><b>'+(h.win?'Bet '+h.n+' won +'+money(h.ret-h.stake):'Bet '+h.n+' lost −'+money(h.lost||h.stake))+'</b><span>'+h.lines.map(esc).join(' · ')+'</span></div>'};
@@ -240,15 +241,14 @@ function renderPlayer(){
     '<div class="l"><span>Your luck on top of that</span><span>'+(luck>=0?'+':'−')+money(Math.abs(luck))+'</span></div></div>'+
     '<div class="scroll"><table><thead><tr><th>Bet</th><th>Pick</th><th class="r">Stake</th><th class="r">Back</th></tr></thead><tbody>'+
     P.hist.map(h=>'<tr><td>'+h.n+(isLive(h.n)?' live':'')+'</td><td>'+PLATS[h.pl].name+': '+h.sp.map(k=>short(pname(k))).join(' + ')+'</td><td class="r">'+money(h.stake)+'</td><td class="r" style="color:var('+(h.win?'--win':'--loss')+')">'+money(h.ret)+'</td></tr>').join('')+
-    '</tbody></table></div><p class="note">Every platform pays a little less than the true odds deserve, and live bets pay less still. That gap is the sportsbook’s revenue.</p>'+
-    '<button class="go alt" style="margin-top:16px" data-a="again">Play again with $100</button>';
+    '</tbody></table></div><p class="note">Every platform pays a little less than the true odds deserve, and live bets pay less still. That gap is the sportsbook’s revenue.</p>';
     return}
   const n=P.n+1,lv=isLive(n),d=P.d,ms=maxStake();if(d.stake>ms)d.stake=ms;if(d.stake<1&&ms>=1)d.stake=Math.min(10,ms);
   const plats=PLATS.map((p,i)=>'<button class="pchip'+(d.pl===i?' sel':'')+'" data-a="pl" data-i="'+i+'"><b>'+p.name+'</b><span class="pt">'+
     (i===0?'+$5 bonus on every bet':'Better odds: larger payout / larger loss')+'</span></button>').join('');
   const games=GAMES.map((g,gi)=>'<div class="game"><div class="lg">'+g.lg+'</div><div class="mt">'+vs(gi)+'</div>'+
     (lv?'<div class="lsb"><div class="per"><span class="live">LIVE</span>'+g.per+'</div>'+g.ls.map(([t,sc],i)=>'<div class="row'+(g.lead===i?' lead':'')+'"><span>'+t+'</span><b>'+sc+'</b></div>').join('')+'</div>':'')+'<div class="sides">'+
-    g.sides.map((s,si)=>{const k=gi*4+si,p=prob(k,lv);return '<button class="side'+(d.sp.includes(k)?' sel':'')+'" data-a="sp" data-i="'+k+'"><b>'+short(s[0])+'</b><span class="od">'+(d.pl==null?Math.round(p*100)+'%':'×'+odds(d.pl,k,lv).toFixed(2))+'</span>'+(d.pl==null?'':'<small>'+Math.round(p*100)+'% chance</small>')+'</button>'}).join('')+'</div></div>').join('');
+    g.sides.map((s,si)=>{const k=gi*4+si;return '<button class="side'+(d.sp.includes(k)?' sel':'')+'" data-a="sp" data-i="'+k+'"><b>'+short(s[0])+'</b><span class="od">'+(d.pl==null?'':am(odds(d.pl,k,lv)))+'</span></button>'}).join('')+'</div></div>').join('');
   const amount='<div class="amt"><button class="pm" data-a="dn" aria-label="$1 less">−</button><output id="amtv" class="val num">'+money(d.stake)+'</output><button class="pm" data-a="up" aria-label="$1 more">+</button></div>'+
     '<input type="range" id="stake" min="1" max="'+Math.max(1,ms)+'" step="1" value="'+d.stake+'" aria-label="Bet amount"><div class="rlab"><span>$1</span><span>All in · '+money(ms)+'</span></div>';
   const ok=betOdds()&&d.stake>=1&&d.stake<=ms;
@@ -256,7 +256,7 @@ function renderPlayer(){
   '<h2 class="bethead">Bet '+n+' of '+BETS+(lv?': live at halftime':n===BETS?': last bet':'')+'</h2>'+
   (lv?'<div class="livebar">The games are at halftime. Odds have moved with the score, and live bets carry a bigger house cut.</div>':'')+
   '<div class="step"><h3>Platform</h3><div class="pchips">'+plats+'</div></div>'+
-  '<div class="step"><h3>Team</h3>'+
+  '<div class="step"><h3>Team'+(d.pl==null?' <small style="font-weight:500">· pick a platform to see the odds</small>':'')+'</h3>'+
   games+'</div>'+
   '<div class="step"><h3>Amount</h3>'+amount+'<div id="sum">'+summary()+'</div></div>'+
   '<button class="go stick" data-a="bet"'+(ok?'':' disabled')+'>Place bet '+n+'</button>';
@@ -265,8 +265,7 @@ function updAmt(){const v=$('#amtv'),r=$('#stake'),su=$('#sum'),b=document.query
   if(v)v.textContent=money(P.d.stake);if(r)r.value=P.d.stake;if(su)su.innerHTML=summary();if(b)b.disabled=!(betOdds()&&P.d.stake>=1&&P.d.stake<=maxStake())}
 function playerClick(e){
   const t=e.target.closest('[data-a]');if(!t)return;const a=t.dataset.a,d=P.d;
-  if(a==='again'){P=freshP();save();render();window.scrollTo(0,0);return}
-  else if(a==='reload'){P.bank+=100;P.dep+=100;P.last=null;P.d.stake=25}
+  if(a==='reload'){P.bank+=100;P.dep+=100;P.last=null;P.d.stake=25}
   else if(a==='stop'){P.stopped=true}
   else if(a==='pl'){d.pl=+t.dataset.i}
   else if(a==='sp'){const k=+t.dataset.i;
