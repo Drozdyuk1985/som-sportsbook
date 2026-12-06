@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SOM Sportsbook Challenge</title>
+<title>SOM Online Sports Betting</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -143,7 +143,7 @@ td.r,th.r{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 </head>
 <body>
 <header class="top"><div class="row">
-  <div class="brand">SOM Sportsbook Challenge<small id="sub">3 bets · $100 play money · biggest bankroll wins</small></div>
+  <div class="brand">SOM Online Sports Betting<small id="sub">3 bets · $100 play money · most profit wins</small></div>
   <div class="bank" id="bankbox"></div>
 </div></header>
 <main id="main"></main>
@@ -155,7 +155,7 @@ const $=s=>document.querySelector(s);
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=v=>'$'+(Math.round(v*100)/100).toLocaleString('en-US',{minimumFractionDigits:v%1?2:0,maximumFractionDigits:2});
 const DEFAULT_URL='https://drozdyuk1985.github.io/som-sportsbook/';
-const BETS=3,LIVE_R=2,LIVE_EDGE=.04,SECS=60;
+const BETS=3,LIVE_R=2,LIVE_EDGE=.04,SECS=45;
 const PLATS=[
   {name:'BigBook',edge:.12,fee:0,bonus:5,note:'Lowest payouts, $5 sign-up bonus'},
   {name:'SharpBook',edge:.06,fee:0,bonus:0,note:'Better odds, no promos'},
@@ -183,10 +183,10 @@ function score(gi,o,lv){const g=GAMES[gi],base=lv?g.half:[0,0],add=lv?g.rest:g.f
   let a=base[0]+add[0][1],b=base[1]+add[1][1];if(o===0)a=Math.max(a,b+1);else if(o===g.sides.length-1)b=Math.max(b,a+1);else a=b=Math.max(a,b);return[a,b]}
 const load=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
 const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
-const freshP=()=>({bank:100,n:0,d:{pl:null,sp:[],stake:25,parlay:false},hist:[],last:null,bonusUsed:false,wagered:0,houseEV:0});
+const freshP=()=>({bank:100,dep:100,stopped:false,n:0,d:{pl:null,sp:[],stake:25,parlay:false},hist:[],last:null,bonusUsed:false,wagered:0,houseEV:0});
 const freshH=()=>({url:DEFAULT_URL,endsAt:0,show:'play'});
 let P,H;
-const save=()=>{store('som-quick-player',P);store('som-quick-host',H)};
+const save=()=>{store('som-quick-player2',P);store('som-quick-host',H)};
 const isHost=()=>location.hash==='#host';
 
 /* ---------- player ---------- */
@@ -202,6 +202,7 @@ function bankbox(){
 }
 function summary(){
   const b=betOdds(),st=Math.min(P.d.stake,maxStake());
+  if(P.d.pl!=null&&maxStake()<1)return '<p class="note">Not enough left to cover the '+PLATS[P.d.pl].name+' fee. Pick another platform.</p>';
   if(!b)return '<p class="note">Pick a platform and '+(P.d.parlay?'two teams from different games':'a team')+'.</p>';
   return '<div class="slip"><div class="l"><span>Odds</span><span>×'+b.o.toFixed(2)+'</span></div>'+
     (PLATS[P.d.pl].fee?'<div class="l"><span>Trade fee</span><span>'+money(PLATS[P.d.pl].fee)+'</span></div>':'')+
@@ -213,11 +214,17 @@ const lastBanner=()=>{const h=P.last;if(!h)return '';
   return '<div class="banner '+(h.win?'w':'x')+'"><b>'+(h.win?'Bet '+h.n+' won +'+money(h.ret-h.stake):'Bet '+h.n+' lost −'+money(h.stake))+'</b><span>'+h.lines.map(esc).join(' · ')+'</span></div>'};
 function renderPlayer(){
   const m=$('#main');
-  if(P.n>=BETS||P.bank<1){
-    const up=P.bank>100,luck=P.bank-100+P.houseEV;
-    m.innerHTML=lastBanner()+'<div class="res '+(up?'w':'x')+'"><p style="margin:0">Final bankroll</p><h1 class="big num">'+money(P.bank)+'</h1>'+
-    '<p style="font-size:22px;margin:8px 0"><b>'+(P.bank<1?'Busted.':up?'You beat the house. Stand up!':'The house came out ahead.')+'</b></p>'+
-    '<p class="note">Watch the big screen.</p></div>'+
+  if(P.bank<1&&P.n<BETS&&!P.stopped){
+    m.innerHTML=lastBanner()+'<div class="res x"><h1 class="big">Busted</h1><p style="font-size:20px;margin:6px 0">You’re out of money after bet '+P.n+'.</p>'+
+    '<p class="note">This is the moment real sportsbooks send a “deposit match” offer.</p></div>'+
+    '<button class="go" data-a="reload">Deposit another $100 and keep betting</button>'+
+    '<button class="go alt" style="margin-top:10px" data-a="stop">Stop here</button>';
+    return}
+  if(P.n>=BETS||P.stopped||P.bank<1){
+    const pr=P.bank-P.dep,up=pr>0,luck=P.bank-P.dep+P.houseEV;
+    m.innerHTML=lastBanner()+'<div class="res '+(up?'w':'x')+'"><p style="margin:0">Your profit</p><h1 class="big num">'+(pr>=0?'+':'−')+money(Math.abs(pr))+'</h1>'+
+    '<p style="font-size:22px;margin:8px 0"><b>'+(up?'You made money. Stand up!':'The house came out ahead.')+'</b></p>'+
+    '<p class="note">Final bankroll '+money(P.bank)+(P.dep>100?' after depositing '+money(P.dep):' from $100')+' · watch the big screen</p></div>'+
     '<div class="slip"><div class="l"><span>Total you bet</span><span>'+money(P.wagered)+'</span></div><div class="l"><span>House’s built-in cut of your bets</span><span>'+money(P.houseEV)+'</span></div>'+
     '<div class="l"><span>Your luck on top of that</span><span>'+(luck>=0?'+':'−')+money(Math.abs(luck))+'</span></div></div>'+
     '<div class="scroll"><table><thead><tr><th>Bet</th><th>Pick</th><th class="r">Stake</th><th class="r">Back</th></tr></thead><tbody>'+
@@ -241,7 +248,9 @@ function renderPlayer(){
 }
 function playerClick(e){
   const t=e.target.closest('[data-a]');if(!t)return;const a=t.dataset.a,d=P.d;
-  if(a==='pl'){d.pl=+t.dataset.i}
+  if(a==='reload'){P.bank+=100;P.dep+=100;P.last=null;P.d.stake=25}
+  else if(a==='stop'){P.stopped=true}
+  else if(a==='pl'){d.pl=+t.dataset.i}
   else if(a==='sp'){const k=+t.dataset.i;
     if(d.parlay){d.sp=d.sp.includes(k)?d.sp.filter(x=>x!==k):[...d.sp.filter(x=>G(x)!==G(k)),k].slice(-2)}else d.sp=[k]}
   else if(a==='st'){d.stake=+t.dataset.v}
@@ -285,13 +294,13 @@ function qrSvg(url){
 }
 function renderHost(){
   if(H.show==='result'){
-    $('#main').innerHTML='<div class="board"><h2 style="font-size:clamp(36px,5vw,56px)">Stand up if you finished above $100</h2><p style="font-size:22px;margin:8px 0 0">Stay standing: above $150… $200… $300… Last one standing wins.</p></div>'+longRun()+
+    $('#main').innerHTML='<div class="board"><h2 style="font-size:clamp(36px,5vw,56px)">Stand up if you made money</h2><p style="font-size:22px;margin:8px 0 0">Stay standing if you’re up $50… $100… $200… Last one standing wins.</p></div>'+longRun()+
     '<div class="ctl"><button class="ghost" style="background:var(--soft);color:var(--ink)" data-h="back">Back to QR code</button></div>';
     return}
   $('#main').innerHTML='<div class="hgrid"><div><div class="qr">'+qrSvg(H.url)+'<p>Scan to play</p></div>'+
   '<label for="url" class="note" style="display:block;margin:12px 0 4px">Link students open</label><input type="text" id="url" value="'+esc(H.url)+'"></div>'+
   '<div class="board"><h2 style="font-size:clamp(36px,5vw,56px)">Beat the house in 3 bets</h2>'+
-  '<p style="font-size:20px;margin:10px 0 0">$100 in play money. Pick a platform, a team and an amount. Bet 2 is live at halftime. Biggest bankroll wins.</p>'+
+  '<p style="font-size:20px;margin:10px 0 0">$100 in play money. Pick a platform, a team and an amount. Bet 2 is live at halftime. Most profit wins.</p>'+
   '<div class="timer huge" id="tm">1:00</div>'+
   '<div class="ctl"><button data-h="timer">Start '+SECS+'-second timer</button><button class="ghost" data-h="result">Show the result</button></div></div></div>';
   tick();
@@ -317,7 +326,7 @@ function render(){
   bankbox();isHost()?renderHost():renderPlayer();
 }
 function start(data){
-  P=(data&&data.P)||load('som-quick-player')||freshP();H=(data&&data.H)||load('som-quick-host')||freshH();
+  P=(data&&data.P)||load('som-quick-player2')||freshP();H=(data&&data.H)||load('som-quick-host')||freshH();
   if(!H.url)H.url=DEFAULT_URL;
   window.claude?.hot?.snapshot?.(()=>({P,H}));
   const m=$('#main');
