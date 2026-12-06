@@ -255,8 +255,8 @@ function renderPlayer(){
   '<h2 class="bethead">Bet '+n+' of '+BETS+(lv?': live at halftime':n===BETS?': last bet':'')+'</h2>'+
   (lv?'<div class="livebar">The games are at halftime. Odds have moved with the score, and live bets carry a bigger house cut.</div>':'')+
   '<div class="step"><h3>Platform</h3><div class="pchips">'+plats+'</div></div>'+
-  '<div class="step"><h3>'+(d.parlay?'Two teams (parlay)':'Team')+'</h3>'+
-  (n===BETS?'<label class="toggle"><input type="checkbox" id="parlay"'+(d.parlay?' checked':'')+'> Parlay: two teams, both must win, odds multiply</label>':'')+games+'</div>'+
+  '<div class="step"><h3>Team</h3>'+
+  games+'</div>'+
   '<div class="step"><h3>Amount</h3>'+amount+'<div id="sum">'+summary()+'</div></div>'+
   '<button class="go stick" data-a="bet"'+(ok?'':' disabled')+'>Place bet '+n+'</button>';
 }
@@ -288,7 +288,7 @@ function simulate(n){
     for(let r=1;r<=BETS&&bank>=1;r++){const pl=Math.random()<.55?0:1,lv=isLive(r);
       if(PLATS[pl].bonus){bank+=PLATS[pl].bonus;house-=PLATS[pl].bonus}
       const fee=PLATS[pl].fee,st=Math.max(1,Math.min(Math.floor(bank-fee),Math.round(bank*(.2+Math.random()*.4))));if(st<1)break;
-      let sp=[pick()];if(r===BETS&&Math.random()<.5){let s2;do{s2=pick()}while(G(s2)===G(sp[0]));sp.push(s2)}
+      const sp=[pick()];
       const o=sp.reduce((a,k)=>a*odds(pl,k,lv),1),win=sp.every(k=>Math.random()<prob(k,lv)),ret=win?st*o:0,ex=win?0:Math.min(bank-st-fee,st*PLATS[pl].lossX);
       bank+=ret-st-fee-ex;house+=st+fee-ret+ex;wag+=st}
     finals.push(bank)}
