@@ -64,7 +64,7 @@ main{max-width:560px;margin:0 auto;padding:18px 16px 40px}
 .lbt tr.lead td{color:var(--acc);font-weight:700}
 .bethead{font-size:30px;margin:4px 0 12px}
 .step h3{font:700 18px Barlow,sans-serif;color:var(--mut);margin:0 0 8px}
-.pchips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.pchips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .pchip{font:inherit;color:inherit;text-align:left;background:var(--card);border:2px solid var(--line);border-radius:10px;padding:8px 10px;min-height:64px;cursor:pointer}
 .pchip b{display:block;font:700 20px "Barlow Condensed",sans-serif}
 .pchip small{display:block;color:var(--mut);font-size:13px;line-height:1.25}
@@ -138,7 +138,7 @@ td.r,th.r{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .panel{background:var(--soft);border-radius:14px;padding:16px}
 .panel .ctl button{background:var(--blue2)}
 @media(max-width:900px){.hgrid,.cols{grid-template-columns:minmax(0,1fr)}.qr{max-width:340px}}
-@media(max-width:600px){.pchips{grid-template-columns:minmax(0,1fr)}.pchip{min-height:48px}.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.lbt td{font-size:16px}.lbt .rk{font-size:22px}table{font-size:13px}th,td{padding:6px 4px}}
+@media(max-width:600px){.pchip{min-height:56px}.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.lbt td{font-size:16px}.lbt .rk{font-size:22px}table{font-size:13px}th,td{padding:6px 4px}}
 </style>
 </head>
 <body>
@@ -157,14 +157,12 @@ const money=v=>'$'+(Math.round(v*100)/100).toLocaleString('en-US',{minimumFracti
 const DEFAULT_URL='https://drozdyuk1985.github.io/som-sportsbook/';
 const BETS=3,LIVE_R=2,LIVE_EDGE=.04,SECS=45;
 const PLATS=[
-  {name:'BigBook',edge:.12,fee:0,bonus:5,note:'Lowest payouts, $5 sign-up bonus'},
-  {name:'SharpBook',edge:.06,fee:0,bonus:0,note:'Better odds, no promos'},
-  {name:'PredictX',edge:.03,fee:2,bonus:0,note:'Prediction market: near-fair odds, $2 fee per trade'}];
+  {name:'BigBook',edge:.12,fee:0,bonus:5,note:'Sportsbook: pays less, $5 sign-up bonus'},
+  {name:'PredictX',edge:.04,fee:0,bonus:0,note:'Prediction market: pays more, no bonus'}];
 const GAMES=[
   {lg:'NFL',sides:[['New York Giants',.30],['New England Patriots',.70]],full:[[10,34],[10,34]],half:[17,3],rest:[[0,17],[0,24]],live:[.72,.28],hl:'Halftime: Giants lead 17–3'},
+  {lg:'Soccer (World Cup)',sides:[['Brazil',.45],['Draw',.25],['Argentina',.30]],full:[[0,3],[0,3]],half:[0,0],rest:[[0,3],[0,2]],live:[.36,.38,.26],hl:'Halftime: 0–0'},
   {lg:'NBA',sides:[['New York Knicks',.35],['Boston Celtics',.65]],full:[[96,124],[96,124]],half:[48,60],rest:[[44,66],[44,62]],live:[.18,.82],hl:'Halftime: Celtics lead 60–48'},
-  {lg:'NHL',sides:[['New York Rangers',.60],['Boston Bruins',.40]],full:[[0,5],[0,5]],half:[1,2],rest:[[0,3],[0,2]],live:[.30,.70],hl:'After 2 periods: Bruins lead 2–1'},
-  {lg:'FIFA World Cup',sides:[['Brazil',.45],['Draw',.25],['Argentina',.30]],full:[[0,3],[0,3]],half:[0,0],rest:[[0,3],[0,2]],live:[.36,.38,.26],hl:'Halftime: 0–0'},
   {lg:'T20 Cricket',sides:[['India',.75],['England',.25]],full:[[140,200],[140,200]],half:[110,179],rest:[[40,95],[0,0]],live:[.55,.45],hl:'India 110/3 after 13 overs, chasing 180'}];
 const isLive=n=>n===LIVE_R;
 const G=k=>k>>2,Sd=k=>k&3,pname=k=>GAMES[G(k)].sides[Sd(k)][0];
@@ -269,7 +267,7 @@ function playerClick(e){
 function simulate(n){
   const finals=[];let house=0,wag=0;const pick=()=>ALLK[Math.floor(Math.random()*ALLK.length)];
   for(let k=0;k<n;k++){let bank=100,bonus=false;
-    for(let r=1;r<=BETS&&bank>=1;r++){const u=Math.random(),pl=u<.45?0:u<.8?1:2,lv=isLive(r);
+    for(let r=1;r<=BETS&&bank>=1;r++){const pl=Math.random()<.55?0:1,lv=isLive(r);
       if(pl===0&&!bonus){bank+=PLATS[0].bonus;bonus=true;house-=PLATS[0].bonus}
       const fee=PLATS[pl].fee,st=Math.max(1,Math.min(Math.floor(bank-fee),Math.round(bank*(.2+Math.random()*.4))));if(st<1)break;
       let sp=[pick()];if(r===BETS&&Math.random()<.5){let s2;do{s2=pick()}while(G(s2)===G(sp[0]));sp.push(s2)}
