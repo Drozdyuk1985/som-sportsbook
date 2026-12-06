@@ -81,8 +81,7 @@ main{max-width:560px;margin:0 auto;padding:18px 16px 40px}
 .pm:active{border-color:var(--acc);color:var(--acc)}
 #stake{width:100%;height:44px;accent-color:var(--acc);cursor:pointer}
 .rlab{display:flex;justify-content:space-between;color:var(--mut);font-size:14px;margin:-2px 0 10px}
-.pchip .pro,.pchip .con{display:block;font-size:15px;font-weight:600;line-height:1.3;margin-top:4px}
-.pchip .pro{color:var(--win)}.pchip .con{color:var(--loss)}
+.pchip .pt{display:block;font-size:16px;font-weight:600;line-height:1.3;margin-top:2px}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
 .chip{font:600 16px Barlow,sans-serif;min-height:44px;padding:0 16px;border-radius:22px;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
 .chip.sel{border-color:var(--acc);color:var(--acc)}
@@ -165,8 +164,8 @@ const money=v=>'$'+(Math.round(v*100)/100).toLocaleString('en-US',{minimumFracti
 const DEFAULT_URL='https://drozdyuk1985.github.io/som-sportsbook/';
 const BETS=3,LIVE_R=2,LIVE_EDGE=.04,SECS=60;
 const PLATS=[
-  {name:'BigBook',edge:.12,fee:0,bonus:5,note:'Sportsbook: pays less, $5 sign-up bonus'},
-  {name:'PredictX',edge:.04,fee:0,bonus:0,note:'Prediction market: pays more, no bonus'}];
+  {name:'BigBook',edge:.12,fee:0,bonus:5,lossX:0},
+  {name:'PredictX',edge:0,fee:0,bonus:0,lossX:.15}];
 const GAMES=[
   {lg:'NFL',sides:[['New York Giants',.30],['New England Patriots',.70]],full:[[10,34],[10,34]],half:[17,3],rest:[[0,17],[0,24]],live:[.72,.28],hl:'Halftime: Giants lead 17–3'},
   {lg:'Soccer (World Cup)',sides:[['Brazil',.45],['Draw',.25],['Argentina',.30]],full:[[0,3],[0,3]],half:[0,0],rest:[[0,3],[0,2]],live:[.36,.38,.26],hl:'Halftime: 0–0'},
@@ -197,7 +196,7 @@ const isHost=()=>location.hash==='#host';
 
 /* ---------- player ---------- */
 const pendingBonus=pl=>pl===0&&!P.bonusUsed?PLATS[0].bonus:0;
-const maxStake=()=>{const pl=P.d.pl;return Math.max(0,Math.floor(P.bank+(pl==null?0:pendingBonus(pl)-PLATS[pl].fee)))};
+const maxStake=()=>{const pl=P.d.pl;return pl==null?Math.max(0,Math.floor(P.bank)):Math.max(0,Math.floor((P.bank+pendingBonus(pl)-PLATS[pl].fee)/(1+PLATS[pl].lossX)))};
 const betOdds=()=>{const d=P.d,lv=isLive(P.n+1);if(d.pl==null||!d.sp.length)return null;
   if(d.parlay){if(d.sp.length<2)return null;return{o:Math.round(odds(d.pl,d.sp[0],lv)*odds(d.pl,d.sp[1],lv)*100)/100,p:prob(d.sp[0],lv)*prob(d.sp[1],lv)}}
   return{o:odds(d.pl,d.sp[0],lv),p:prob(d.sp[0],lv)}};
@@ -213,11 +212,12 @@ function summary(){
   return '<div class="slip"><div class="l"><span>Odds</span><span>×'+b.o.toFixed(2)+'</span></div>'+
     (PLATS[P.d.pl].fee?'<div class="l"><span>Trade fee</span><span>'+money(PLATS[P.d.pl].fee)+'</span></div>':'')+
     (pendingBonus(P.d.pl)?'<div class="l"><span>Sign-up bonus</span><span>+'+money(pendingBonus(P.d.pl))+'</span></div>':'')+
-    '<div class="l"><span>Win and you get back</span><span>'+money(st*b.o)+'</span></div>'+
+    '<div class="l"><span>If you win, you get</span><span style="color:var(--win)">'+money(st*b.o)+'</span></div>'+
+    '<div class="l"><span>If you lose, you lose</span><span style="color:var(--loss)">'+money(st*(1+PLATS[P.d.pl].lossX))+'</span></div>'+
     '<div class="l"><span>Chance it wins</span><span>'+Math.round(b.p*100)+'%</span></div></div>';
 }
 const lastBanner=()=>{const h=P.last;if(!h)return '';
-  return '<div class="banner '+(h.win?'w':'x')+'"><b>'+(h.win?'Bet '+h.n+' won +'+money(h.ret-h.stake):'Bet '+h.n+' lost −'+money(h.stake))+'</b><span>'+h.lines.map(esc).join(' · ')+'</span></div>'};
+  return '<div class="banner '+(h.win?'w':'x')+'"><b>'+(h.win?'Bet '+h.n+' won +'+money(h.ret-h.stake):'Bet '+h.n+' lost −'+money(h.lost||h.stake))+'</b><span>'+h.lines.map(esc).join(' · ')+'</span></div>'};
 function renderPlayer(){
   const m=$('#main');
   if(P.bank<1&&P.n<BETS&&!P.stopped){
@@ -238,11 +238,8 @@ function renderPlayer(){
     '</tbody></table></div><p class="note">Every platform pays a little less than the true odds deserve, and live bets pay less still. That gap is the sportsbook’s revenue.</p>';
     return}
   const n=P.n+1,lv=isLive(n),d=P.d,ms=maxStake();if(d.stake>ms)d.stake=ms;if(d.stake<1&&ms>=1)d.stake=Math.min(10,ms);
-  const exK=d.sp.length?d.sp[0]:ALLK.find(k=>pname(k)==='New York Knicks'),exT=pname(exK)==='Draw'?'a draw':short(pname(exK));
-  const plats=PLATS.map((p,i)=>{const pay='$10 on '+exT+' → you get '+money(10*odds(i,exK,lv));
-    const pts=i===0?[[!P.bonusUsed,P.bonusUsed?'Free $5 already used':'Free $5 on your first bet'],[false,'Pays less: '+pay]]:[[true,'Pays more: '+pay],[false,'No free money']];
-    return '<button class="pchip'+(d.pl===i?' sel':'')+'" data-a="pl" data-i="'+i+'"><b>'+p.name+'</b><small>'+(i===0?'Sportsbook':'Prediction market')+'</small>'+
-      pts.map(([g,t])=>'<span class="'+(g?'pro':'con')+'">'+(g?'+ ':'− ')+t+'</span>').join('')+'</button>'}).join('');
+  const plats=PLATS.map((p,i)=>'<button class="pchip'+(d.pl===i?' sel':'')+'" data-a="pl" data-i="'+i+'"><b>'+p.name+'</b><span class="pt">'+
+    (i===0?(P.bonusUsed?'Your free $5 is used':'Get +$5 for using it'):'Larger payout and larger loss')+'</span></button>').join('');
   const games=GAMES.map((g,gi)=>'<div class="game"><div class="lg">'+(lv?'<span class="live">LIVE</span>':'')+g.lg+' · '+vs(gi)+'</div>'+(lv?'<p class="hl">'+g.hl+'</p>':'')+'<div class="sides">'+
     g.sides.map((s,si)=>{const k=gi*4+si,p=prob(k,lv);return '<button class="side'+(d.sp.includes(k)?' sel':'')+'" data-a="sp" data-i="'+k+'"><b>'+short(s[0])+'</b><span class="od">'+(d.pl==null?Math.round(p*100)+'%':'×'+odds(d.pl,k,lv).toFixed(2))+'</span>'+(d.pl==null?'':'<small>'+Math.round(p*100)+'% chance</small>')+'</button>'}).join('')+'</div></div>').join('');
   const amount='<div class="amt"><button class="pm" data-a="dn" aria-label="$1 less">−</button><output id="amtv" class="val num">'+money(d.stake)+'</output><button class="pm" data-a="up" aria-label="$1 more">+</button></div>'+
@@ -251,7 +248,7 @@ function renderPlayer(){
   m.innerHTML=lastBanner()+
   '<h2 class="bethead">Bet '+n+' of '+BETS+(lv?': live at halftime':n===BETS?': last bet':'')+'</h2>'+
   (lv?'<div class="livebar">The games are at halftime. Odds have moved with the score, and live bets carry a bigger house cut.</div>':'')+
-  '<div class="step"><h3>Platform: free money now, or bigger winnings?</h3><div class="pchips">'+plats+'</div></div>'+
+  '<div class="step"><h3>Platform</h3><div class="pchips">'+plats+'</div></div>'+
   '<div class="step"><h3>'+(d.parlay?'Two teams (parlay)':'Team')+'</h3>'+
   (n===BETS?'<label class="toggle"><input type="checkbox" id="parlay"'+(d.parlay?' checked':'')+'> Parlay: two teams, both must win, odds multiply</label>':'')+games+'</div>'+
   '<div class="step"><h3>Amount</h3>'+amount+'<div id="sum">'+summary()+'</div></div>'+
@@ -270,9 +267,9 @@ function playerClick(e){
   else if(a==='bet'){const b=betOdds(),ms=maxStake();if(!b||d.stake<1||d.stake>ms)return;
     const n=P.n+1,lv=isLive(n),pl=d.pl,bon=pendingBonus(pl);if(bon){P.bank+=bon;P.bonusUsed=true}
     const fee=PLATS[pl].fee;P.bank-=d.stake+fee;P.wagered+=d.stake;P.houseEV+=d.stake*(1-b.p*b.o)+fee-bon;
-    let win=true;const lines=d.sp.map(k=>{const gi=G(k),o=draw(probs(gi,lv)),s=score(gi,o,lv),tm=teams(gi);if(o!==Sd(k))win=false;return tm[0]+' '+s[0]+'–'+s[1]+' '+tm[1]});
-    const ret=win?Math.round(d.stake*b.o*100)/100:0;P.bank=Math.round((P.bank+ret)*100)/100;
-    P.last={n,pl,sp:[...d.sp],stake:d.stake,win,ret,lines};P.hist.push(P.last);P.n=n;
+    let win=true;P.houseEV+=(1-b.p)*d.stake*PLATS[pl].lossX;const lines=d.sp.map(k=>{const gi=G(k),o=draw(probs(gi,lv)),s=score(gi,o,lv),tm=teams(gi);if(o!==Sd(k))win=false;return tm[0]+' '+s[0]+'–'+s[1]+' '+tm[1]});
+    const ret=win?Math.round(d.stake*b.o*100)/100:0,extra=win?0:Math.round(d.stake*PLATS[pl].lossX*100)/100;P.bank=Math.max(0,Math.round((P.bank+ret-extra)*100)/100);
+    P.last={n,pl,sp:[...d.sp],stake:d.stake,win,ret,lost:d.stake+extra,lines};P.hist.push(P.last);P.n=n;
     P.d={pl,sp:[],stake:Math.min(d.stake,Math.max(1,Math.floor(P.bank))),parlay:false};
     save();render();window.scrollTo(0,0);return}
   save();render();
@@ -286,8 +283,8 @@ function simulate(n){
       if(pl===0&&!bonus){bank+=PLATS[0].bonus;bonus=true;house-=PLATS[0].bonus}
       const fee=PLATS[pl].fee,st=Math.max(1,Math.min(Math.floor(bank-fee),Math.round(bank*(.2+Math.random()*.4))));if(st<1)break;
       let sp=[pick()];if(r===BETS&&Math.random()<.5){let s2;do{s2=pick()}while(G(s2)===G(sp[0]));sp.push(s2)}
-      const o=sp.reduce((a,k)=>a*odds(pl,k,lv),1),win=sp.every(k=>Math.random()<prob(k,lv)),ret=win?st*o:0;
-      bank+=ret-st-fee;house+=st+fee-ret;wag+=st}
+      const o=sp.reduce((a,k)=>a*odds(pl,k,lv),1),win=sp.every(k=>Math.random()<prob(k,lv)),ret=win?st*o:0,ex=win?0:Math.min(bank-st-fee,st*PLATS[pl].lossX);
+      bank+=ret-st-fee-ex;house+=st+fee-ret+ex;wag+=st}
     finals.push(bank)}
   return{finals,house,wag,n};
 }
