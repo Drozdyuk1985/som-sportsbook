@@ -47,8 +47,13 @@ main{max-width:560px;margin:0 auto;padding:18px 16px 40px}
 .meter i{display:block;height:100%;background:var(--blue2)}
 :root[data-theme=dark] .meter i{background:#7fb2ea}
 .game{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px 12px;margin:0 0 10px}
-.game .lg{font-size:14px;color:var(--mut);font-weight:600}
-.game .mt{font:700 22px "Barlow Condensed",sans-serif;margin-bottom:6px}
+.game .lg{font:800 28px/1.05 "Barlow Condensed",sans-serif;color:var(--ink)}
+.game .mt{color:var(--mut);font-size:15px;font-weight:600;margin:2px 0 8px}
+.lsb{background:var(--blue);color:#fff;border-radius:10px;padding:8px 12px 6px;margin:0 0 10px}
+.lsb .per{font-size:14px;font-weight:600;display:flex;align-items:center;gap:4px;margin-bottom:2px}
+.lsb .row{display:flex;justify-content:space-between;align-items:center;font-size:18px;padding:1px 0;opacity:.85}
+.lsb .row b{font:800 32px/1.1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums}
+.lsb .row.lead{opacity:1}.lsb .row.lead span{font-weight:700}
 .sides{display:grid;grid-template-columns:repeat(auto-fit,minmax(6.5em,1fr));gap:8px}
 .side{font:inherit;color:inherit;text-align:left;background:var(--soft);border:2px solid transparent;border-radius:10px;padding:8px 10px;min-height:64px;cursor:pointer}
 .side:hover{border-color:color-mix(in srgb,var(--acc) 40%,transparent)}
@@ -167,10 +172,10 @@ const PLATS=[
   {name:'BigBook',edge:.18,fee:0,bonus:5,lossX:0},
   {name:'PredictX',edge:0,fee:0,bonus:0,lossX:.15}];
 const GAMES=[
-  {lg:'NFL',sides:[['New York Giants',.30],['New England Patriots',.70]],full:[[10,34],[10,34]],half:[17,3],rest:[[0,17],[0,24]],live:[.72,.28],hl:'Halftime: Giants lead 17–3'},
-  {lg:'Soccer (World Cup)',sides:[['Brazil',.45],['Draw',.25],['Argentina',.30]],full:[[0,3],[0,3]],half:[0,0],rest:[[0,3],[0,2]],live:[.36,.38,.26],hl:'Halftime: 0–0'},
-  {lg:'NBA',sides:[['New York Knicks',.35],['Boston Celtics',.65]],full:[[96,124],[96,124]],half:[48,60],rest:[[44,66],[44,62]],live:[.18,.82],hl:'Halftime: Celtics lead 60–48'},
-  {lg:'T20 Cricket',sides:[['India',.75],['England',.25]],full:[[140,200],[140,200]],half:[110,179],rest:[[40,95],[0,0]],live:[.55,.45],hl:'India 110/3 after 13 overs, chasing 180'}];
+  {lg:'NFL',sides:[['New York Giants',.30],['New England Patriots',.70]],full:[[10,34],[10,34]],half:[17,3],rest:[[0,17],[0,24]],live:[.72,.28],per:'Halftime',ls:[['Giants','17'],['Patriots','3']],lead:0},
+  {lg:'Soccer (World Cup)',sides:[['Brazil',.45],['Draw',.25],['Argentina',.30]],full:[[0,3],[0,3]],half:[0,0],rest:[[0,3],[0,2]],live:[.36,.38,.26],per:'Halftime',ls:[['Brazil','0'],['Argentina','0']],lead:-1},
+  {lg:'NBA',sides:[['New York Knicks',.35],['Boston Celtics',.65]],full:[[96,124],[96,124]],half:[48,60],rest:[[44,66],[44,62]],live:[.18,.82],per:'Halftime',ls:[['Knicks','48'],['Celtics','60']],lead:1},
+  {lg:'T20 Cricket',sides:[['India',.75],['England',.25]],full:[[140,200],[140,200]],half:[110,179],rest:[[40,95],[0,0]],live:[.55,.45],per:'India chasing 180 · 13 of 20 overs',ls:[['England','179/6'],['India','110/3']],lead:-1}];
 const isLive=n=>n===LIVE_R;
 const G=k=>k>>2,Sd=k=>k&3,pname=k=>GAMES[G(k)].sides[Sd(k)][0];
 const probs=(gi,lv)=>lv?GAMES[gi].live:GAMES[gi].sides.map(s=>s[1]);
@@ -240,7 +245,8 @@ function renderPlayer(){
   const n=P.n+1,lv=isLive(n),d=P.d,ms=maxStake();if(d.stake>ms)d.stake=ms;if(d.stake<1&&ms>=1)d.stake=Math.min(10,ms);
   const plats=PLATS.map((p,i)=>'<button class="pchip'+(d.pl===i?' sel':'')+'" data-a="pl" data-i="'+i+'"><b>'+p.name+'</b><span class="pt">'+
     (i===0?'+$5 bonus on every bet':'Better odds: larger payout / larger loss')+'</span></button>').join('');
-  const games=GAMES.map((g,gi)=>'<div class="game"><div class="lg">'+(lv?'<span class="live">LIVE</span>':'')+g.lg+' · '+vs(gi)+'</div>'+(lv?'<p class="hl">'+g.hl+'</p>':'')+'<div class="sides">'+
+  const games=GAMES.map((g,gi)=>'<div class="game"><div class="lg">'+g.lg+'</div><div class="mt">'+vs(gi)+'</div>'+
+    (lv?'<div class="lsb"><div class="per"><span class="live">LIVE</span>'+g.per+'</div>'+g.ls.map(([t,sc],i)=>'<div class="row'+(g.lead===i?' lead':'')+'"><span>'+t+'</span><b>'+sc+'</b></div>').join('')+'</div>':'')+'<div class="sides">'+
     g.sides.map((s,si)=>{const k=gi*4+si,p=prob(k,lv);return '<button class="side'+(d.sp.includes(k)?' sel':'')+'" data-a="sp" data-i="'+k+'"><b>'+short(s[0])+'</b><span class="od">'+(d.pl==null?Math.round(p*100)+'%':'×'+odds(d.pl,k,lv).toFixed(2))+'</span>'+(d.pl==null?'':'<small>'+Math.round(p*100)+'% chance</small>')+'</button>'}).join('')+'</div></div>').join('');
   const amount='<div class="amt"><button class="pm" data-a="dn" aria-label="$1 less">−</button><output id="amtv" class="val num">'+money(d.stake)+'</output><button class="pm" data-a="up" aria-label="$1 more">+</button></div>'+
     '<input type="range" id="stake" min="1" max="'+Math.max(1,ms)+'" step="1" value="'+d.stake+'" aria-label="Bet amount"><div class="rlab"><span>$1</span><span>All in · '+money(ms)+'</span></div>';
